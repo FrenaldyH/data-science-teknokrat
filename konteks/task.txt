@@ -1,0 +1,18 @@
+SESI PENGERJAAN DIMULAI ⏱️
+
+Dataset dan soal dapat diunduh di:
+https://drive.google.com/drive/folders/1sGfOEJQPB_UcwJmpd9JgLGtJm7IHNX93?usp=sharing
+
+Berkas: data_mentah.csv, DESKRIPSI_DATASET_dan_SOAL, sample_submission.csv
+
+Waktu pengerjaan: 100 menit
+Mulai : 14.20 WIB
+Selesai: 16.00 WIB
+
+Pengingat:
+✔️ Gunakan split standar (test_size=0.2, stratify, random_state=42)
+✔️ Holdout hanya untuk evaluasi akhir
+✔️ Kumpulkan CSV prediksi, kode, dan PPT di: https://forms.gle/WPymG3U9dgm2SC3u8
+✔️ Kendala? Hubungi panitia segera
+
+Selamat bekerja! 💪
