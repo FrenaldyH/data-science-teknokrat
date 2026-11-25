@@ -42,7 +42,7 @@ from sklearn.preprocessing import (FunctionTransformer, OneHotEncoder,
 warnings.filterwarnings("ignore")
 SEED = 42
 TEAM = "Asap Karhutla"  # submission file name: <TEAM>.csv
-DATA, FIGS, HASIL = Path("konteks"), Path("figs"), Path("hasil")
+DATA, FIGS, HASIL = Path("../../konteks"), Path("../../figs/A"), Path("../../hasil/A")  # run from solusi/A/
 FIGS.mkdir(exist_ok=True)
 HASIL.mkdir(exist_ok=True)
 TARGET = "Status_Pertumbuhan"

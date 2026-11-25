@@ -4,11 +4,13 @@
 > pertanyaan juri. Kode lengkap ada di `solusi.ipynb` (sudah dieksekusi, semua output terlihat).
 
 ## Hasil utama (hafalkan)
+
 - **Macro F1 holdout = 0,655** (CV di train 0,665; baseline tebak-terbanyak hanya 0,200).
 - Model final: **ensemble soft-voting Logistic Regression + Random Forest + LightGBM**, plus penyesuaian bobot kelas.
 - Fitur paling berpengaruh: **Skor Literasi Digital** (±26% kontribusi), lalu Platform Digital Aktif & Kualitas Internet.
 
 ## Alur kerja (10 langkah, satu kalimat "kenapa" tiap langkah)
+
 1. **Split dulu, sesuai protokol** (`test_size=0.2, stratify, random_state=42`) di data mentah — supaya holdout identik
    dengan panitia. Dibuktikan dengan `assert`: 1.400 ID holdout = ID `sample_submission`.
 2. **EDA hanya di train** — supaya keputusan tidak "mengintip" data uji.
@@ -29,34 +31,41 @@
 ## Isi per slide + naskah presentasi (8 menit ≈ 45 detik/slide)
 
 **Slide 1 — Judul** · "Prediksi Status Pertumbuhan UMKM Digital Lampung" · nama tim.
+
 > "Kami membangun model untuk membantu pemda menentukan UMKM mana yang perlu didampingi lebih dulu."
 
 **Slide 2 — Masalah & data** · 7.000 UMKM, 20 fitur (profil usaha, pemilik, jejak digital), 3 kelas: Stabil 43%,
 Tumbuh 30%, Menurun 27%. Metrik Macro F1 (tiap kelas dinilai setara). Split protokol 80/20 → train 5.600, holdout 1.400.
+
 > "Karena metriknya Macro F1, kelas Menurun yang paling sedikit sama pentingnya dengan Stabil — dan justru kelas inilah
 > yang paling penting bagi pemda."
 
 **Slide 3 — Kualitas data** (gambar `figs/01_target_dan_missing.png`) · 30 variasi nama kab/kota → 15; nilai kosong di
 8 kolom (≤8%); nilai ekstrem omzet & followers.
+
 > "Data ini sengaja tidak rapi. Kami tidak membuang baris, melainkan memperbaikinya secara sistematis."
 
 **Slide 4 — EDA** (gambar `figs/02_boxplot_per_kelas.png`, opsional `figs/03_kategori_vs_target.png`) · Literasi digital
 naik tegas: median Menurun 39 → Stabil 53 → Tumbuh 67. Platform aktif, frekuensi posting, followers, ulasan, omzet ikut
 naik. UMKM tumbuh lebih dekat ke pusat kota (median 7,5 km vs 12,3 km). Usia & lama usaha hampir tidak berbeda.
+
 > "Sinyal terkuat bukan modal atau usia usaha, melainkan seberapa melek digital pemiliknya."
 
 **Slide 5 — Pra-pemrosesan** · Normalisasi teks; imputasi median/modus + penanda kosong; log1p untuk data miring;
 encoding berurutan vs one-hot; semua di dalam sklearn Pipeline (anti-kebocoran data); holdout tidak disentuh.
+
 > "Semua langkah yang belajar dari data berada di dalam Pipeline, sehingga saat validasi tidak ada informasi yang bocor."
 
 **Slide 6 — Pemodelan & perbandingan** (gambar `figs/05_perbandingan_model.png`) · Dummy 0,200 → LR 0,649 · RF 0,647 ·
 LightGBM tuned 0,656 → Ensemble 3 model **0,665** (5-fold CV).
+
 > "Model linear hampir setara dengan boosting — polanya relatif sederhana. Menggabungkan tiga model memberi hasil paling
 > stabil."
 
 **Slide 7 — Evaluasi** (gambar `figs/06_confusion_matrix.png`) · Holdout Macro F1 **0,655**; F1 per kelas: Menurun 0,62 ·
 Stabil 0,63 · Tumbuh 0,72. **Menurun ↔ Tumbuh hampir tidak pernah tertukar (13 dari 1.400)** — hampir semua kesalahan
 adalah kesalahan "bertetangga" dengan Stabil. Titik lemah: 42% UMKM Menurun (160) diprediksi Stabil.
+
 > "Model sudah memahami urutan Menurun–Stabil–Tumbuh: ia hampir tidak pernah keliru antara Menurun dan Tumbuh. Kesalahan
 > terjadi di perbatasan dengan Stabil. Skor holdout dekat dengan CV, artinya model tidak overfit."
 
@@ -64,6 +73,7 @@ adalah kesalahan "bertetangga" dengan Stabil. Titik lemah: 42% UMKM Menurun (160
 kualitas internet, rating, frekuensi posting, jarak ke pusat kota.
 
 **Slide 9 — Kesimpulan & rekomendasi** ·
+
 - Prioritaskan pendampingan UMKM dengan **literasi digital rendah** (pelatihan literasi digital).
 - Dorong **kehadiran multi-platform** & konsistensi posting.
 - **Infrastruktur internet** untuk UMKM yang jauh dari pusat kota.
@@ -71,6 +81,7 @@ kualitas internet, rating, frekuensi posting, jarak ke pusat kota.
 - Catatan: data sintetis & hubungan ini korelasi, bukan sebab-akibat — perlu divalidasi lapangan.
 
 ## 10 prediksi pertanyaan juri + jawaban
+
 1. **Bagaimana memastikan tidak ada data leakage?** Split dilakukan pertama sesuai protokol; preprocessing di dalam
    Pipeline sehingga dihitung ulang per fold; pemilihan model, tuning, dan bobot kelas hanya dari CV/OOF di train;
    holdout dipakai sekali untuk evaluasi akhir.
@@ -97,6 +108,7 @@ kualitas internet, rating, frekuensi posting, jarak ke pusat kota.
     platform, internet).
 
 ## File yang dikumpulkan
+
 - `hasil/<NamaTim>.csv` — prediksi 1.400 ID holdout
 - `solusi.ipynb` — kode lengkap + output
 - PPT (Canva, export PPTX/PDF)
