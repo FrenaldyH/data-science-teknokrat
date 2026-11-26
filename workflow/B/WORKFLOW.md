@@ -9,14 +9,15 @@
 - Model final: **soft-voting Ordinal Logit (0,5) + CatBoost tuned (0,5)**, prediksi = kelas berprobabilitas tertinggi.
 - Faktor terkuat: **literasi digital** (koefisien +1,35), lalu kualitas internet (+0,74), rating (+0,49), pelatihan (+0,36).
 - Untuk pemda: dari **20% UMKM berisiko tertinggi, 75% memang Menurun** (rata-rata hanya 27%).
-- Notebook sudah dijalankan ulang di laptop lokal → hasil **identik** dengan Kaggle (reproducible).
+- Notebook sudah dijalankan ulang di laptop lokal: holdout (0,666) dan jumlah prediksi per kelas **sama** dengan output
+  Kaggle. Isi CSV tidak dibandingkan baris per baris.
 
 ## Alur kerja & alasan
 1. **Split protokol paling awal** (`test_size=0.2, stratify, random_state=42`) di data mentah. Dicek: 1.400 ID holdout sama
    persis (urutannya juga) dengan `sample_submission`.
 2. **Audit kualitas hanya di train:**
    - Nilai kosong di 8 kolom (0,4–8%). Proporsi target saat kolom kosong ≈ proporsi umum → *missing at random* → aman
-     diimputasi, tidak perlu buang baris (membuang baris = kehilangan ±25% data).
+     diimputasi, tidak perlu buang baris (membuang baris = kehilangan 29,5% data train).
    - `Kabupaten_Kota` 30 variasi → 15 (huruf kapital tidak konsisten).
    - Omzet, followers, modal sangat miring (skewness omzet 16), tetapi masih masuk akal → tidak dibuang, di-`log1p`.
    - Tidak ada duplikat, tidak ada nilai di luar rentang logis.
@@ -28,9 +29,12 @@
    native. Semua statistik dihitung hanya dari fold latih.
 6. **7 model, fold yang sama (OOF Macro F1):** LogReg 0,667 · XGBoost 0,665 · Ordinal Logit 0,665 · CatBoost 0,664 ·
    Random Forest 0,661 · LightGBM 0,658 · HistGB 0,640. Linear ≈ boosting → pola sebagian besar linear.
-7. **Tuning:** Ordinal Logit `alpha` (stabil di semua nilai, dipakai 10); CatBoost via Optuna → 0,667.
+7. **Tuning:** Ordinal Logit `alpha` (stabil di semua nilai, dipakai 10). CatBoost memakai **parameter tetap**
+   (`iterations` 1500, `learning_rate` 0,02, `depth` 4, `l2_leaf_reg` 10) → 0,667. Kode Optuna ada tetapi
+   **dimatikan** (`RUN_OPTUNA = False`). ⚠️ Asal parameter ini belum terverifikasi: `solusi_v2.ipynb` menyebutnya
+   "tuning manual v1", sedangkan run Optuna di `solusi.ipynb` menghasilkan parameter lain (holdout 0,662).
 8. **Ensemble:** grid bobot di OOF; terbaik 0,673 (0,4/0,2/0,4) tetapi dipilih **0,5/0,5 yang sederhana** agar tidak overfit
-   ke fold tertentu. **Validasi ulang seed 7 & 2024** → rata-rata ensemble 0,672 > model tunggal terbaik (CatBoost 0,669).
+   ke fold tertentu. **Validasi ulang seed 7 & 2024** → rata-rata ensemble 0,672 > model tunggal terbaik (CatBoost 0,668, juga rata-rata 3 seed).
 9. **Evaluasi sekali di holdout:** Macro F1 0,666; F1 Menurun 0,65 · Stabil 0,65 · Tumbuh 0,70.
 10. **Analisis kesalahan:** 470 salah dari 1.400; hanya **7** yang Menurun ↔ Tumbuh (sisanya bertetangga dengan Stabil).
     Keyakinan > 0,8 → akurasi 91%. 41% UMKM Menurun terbaca Stabil (titik lemah).
@@ -45,10 +49,13 @@
 | Fitur rasio/interaksi | 0,664 vs 0,666 | Tidak menaikkan skor |
 | Imputasi median vs iteratif | selisih ≤ 0,002 | Pengaruh kecil |
 
+> **Catatan:** angka 0,647, 0,664 vs 0,666, +0,0005, dan ≤0,002 hanya tertulis sebagai teks di notebook final; **tidak ada
+> sel yang menghitungnya**. Jika ditanya: hasil eksperimen terpisah yang kodenya tidak disertakan.
+
 ## Isi per slide (naskah lengkap ada di speaker notes Canva)
 1. **Judul**: Macro F1 holdout 0,666.
 2. **Daftar isi**.
-3. **Pemahaman masalah**: 7.000 UMKM, 3 kelas (43/30/27%), Macro F1, split 80:20.
+3. **Pemahaman masalah**: 7.000 UMKM, **19 fitur** (slide masih menulis 20), 3 kelas (43/30/27%), Macro F1, split 80:20.
 4. **Kualitas data**: 30 → 15 kab/kota, kosong ≤ 8%, omzet ekstrem, verifikasi ID holdout.
 5. **EDA**: literasi 39 → 53 → 67; fitur bergerak monoton → target ordinal.
 6. **Pra-proses**: IterativeImputer / NaN native, log1p 6 kolom, encoding, rasio tidak dipakai.
@@ -57,7 +64,7 @@
 9. **Fitur berpengaruh**: pendorong (literasi +1,35, internet +0,74, rating +0,49, pelatihan +0,36) vs penghambat
    (sektor eceran −0,39, modal awal −0,21, kerajinan −0,18, jarak −0,08).
 10. **Rekomendasi**: skor P(Menurun) → 20% teratas, 75% tepat; pelatihan literasi digital, pelatihan & QRIS, internet daerah.
-11. **Kesimpulan**. 12. **Tim**. 13. **Terima kasih**.
+11. **Kesimpulan**. 12. **Terima kasih**. 13. **Tim** (masih berisi placeholder nama).
 
 ## Prediksi pertanyaan juri + jawaban
 1. **Bagaimana mencegah kebocoran data?** Split pertama sesuai protokol; imputasi/scaling di dalam Pipeline per fold;
@@ -71,8 +78,9 @@
    kesalahannya tidak identik sehingga rata-rata probabilitas mengurangi varians.
 5. **Kenapa bobot 0,5/0,5, bukan bobot terbaik grid?** Bobot terbaik grid bisa kebetulan cocok dengan fold seed 42.
    Bobot sederhana lalu divalidasi di seed 7 & 2024, tetap unggul.
-6. **Mana proses tuning Optuna-nya?** Parameter diambil dari run Optuna sebelumnya (`RUN_OPTUNA=False` agar notebook
-   cepat). Set `RUN_OPTUNA=True` untuk mengulang 25 trial.
+6. **Mana proses tuning Optuna-nya?** Model final memakai parameter tetap yang divalidasi dengan CV di train. Optuna
+   tersedia sebagai opsi (`RUN_OPTUNA=True`), tetapi tidak aktif di model final; jika diaktifkan, parameter dan skornya
+   bisa berbeda. (Konfirmasikan dulu asal parameter ke pembuat notebook; jangan klaim "hasil Optuna".)
 7. **Kenapa tidak class balancing?** Sudah dicoba: turun ke 0,647 karena terlalu banyak menebak Menurun.
 8. **Apakah overfit?** CV 0,672 vs holdout 0,666: selisih kecil, di bawah simpangan antar fold (±0,01).
 9. **Bagaimana pemda memakai model?** Hitung P(Menurun) tiap UMKM → urutkan → dampingi 20% teratas (75% tepat sasaran,
